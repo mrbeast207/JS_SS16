@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản Lý Nhân Viên</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+font-family:Arial, sans-serif;
+background:#f4f4f4;
+color:#333;
+}
+
+.container{
+max-width:1000px;
+margin:20px auto;
+padding:15px;
+}
+
+.header{
+text-align:center;
+margin-bottom:15px;
+}
+
+.header h1{
+font-size:28px;
+}
+
+.form-section,
+.table-section{
+background:#fff;
+padding:15px;
+border-radius:6px;
+border:1px solid #ddd;
+margin-bottom:15px;
+}
+
+.form-grid{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:10px;
+}
+
+.form-group label{
+display:block;
+margin-bottom:4px;
+font-size:14px;
+}
+
+.required{
+color:red;
+}
+
+input,select{
+width:100%;
+padding:8px;
+border:1px solid #ccc;
+border-radius:4px;
+}
+
+.error{
+font-size:12px;
+color:red;
+height:14px;
+}
+
+.form-actions{
+margin-top:10px;
+}
+
+.btn{
+padding:8px 15px;
+border:none;
+border-radius:20px;
+cursor:pointer;
+}
+
+.btn-primary{
+background:#2563eb;
+color:white;
+}
+
+.btn-secondary{
+background:#ccc;
+}
+
+.hidden{
+display:none;
+}
+
+.table-header{
+display:flex;
+justify-content:space-between;
+margin-bottom:10px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+}
+
+th,td{
+padding:8px;
+border-bottom:1px solid #ddd;
+font-size:14px;
+}
+
+thead{
+background:#eee;
+}
+
+.actions{
+display:flex;
+gap:5px;
+}
+
+.btn-edit{
+background:#4CAF50;
+color:white;
+padding:4px 8px;
+border:none;
+border-radius:4px;
+cursor:pointer;
+}
+
+.btn-delete{
+background:#e53935;
+color:white;
+padding:4px 8px;
+border:none;
+border-radius:4px;
+cursor:pointer;
+}
+
+.footer{
+margin-top:10px;
+text-align:right;
+font-size:13px;
+color:#666;
+}
+
+</style>
+</head>
+
+
+<body>
+
+<div class="container">
+
+<div class="header">
+<h1>Thêm Nhân Viên Mới</h1>
+</div>
+
+
+<div class="form-section">
+
+<form id="employee-form">
+
+<div class="form-grid">
+
+<div class="form-group">
+<label>Họ và tên <span class="required">*</span></label>
+<input type="text" id="fullName" placeholder="Nhập họ và tên">
+<div class="error" id="error-fullName"></div>
+</div>
+
+<div class="form-group">
+<label>Email <span class="required">*</span></label>
+<input type="email" id="email" placeholder="vd: ten@gmail.com">
+<div class="error" id="error-email"></div>
+</div>
+
+<div class="form-group">
+<label>Ngày sinh <span class="required">*</span></label>
+<input type="date" id="dateOfBirth">
+<div class="error" id="error-dateOfBirth"></div>
+</div>
+
+<div class="form-group">
+<label>Chức vụ <span class="required">*</span></label>
+<select id="position">
+<option value="">-- Chọn chức vụ --</option>
+<option>Nhân viên</option>
+<option>Quản lý</option>
+<option>Giám đốc</option>
+</select>
+<div class="error" id="error-position"></div>
+</div>
+
+</div>
+
+<div class="form-actions">
+<button type="submit" class="btn btn-primary" id="submit-btn">Thêm Nhân Viên</button>
+<button type="button" class="btn btn-secondary hidden" id="cancel-btn">Hủy</button>
+</div>
+
+</form>
+
+</div>
+
+
+<div class="table-section">
+
+<div class="table-header">
+<h2>Danh Sách Nhân Viên</h2>
+<span id="employee-count">0 nhân viên</span>
+</div>
+
+<table>
+
+<thead>
+<tr>
+<th>ID</th>
+<th>Họ và tên</th>
+<th>Email</th>
+<th>Ngày sinh</th>
+<th>Chức vụ</th>
+<th>Hành động</th>
+</tr>
+</thead>
+
+<tbody id="employee-tbody"></tbody>
+
+</table>
+
+<div class="footer">
+<span id="footer-count">Tổng số nhân viên: 0</span>
+</div>
+
+</div>
+
+</div>
+
+
+
+<script>
+let employees = [];
+let currentId = 1;
+let editingId = null;
+
+const form = document.getElementById("employee-form");
+const nameInput = document.getElementById("fullName");
+const emailInput = document.getElementById("email");
+const dobInput = document.getElementById("dateOfBirth");
+const positionInput = document.getElementById("position");
+
+const errorName = document.getElementById("error-fullName");
+const errorEmail = document.getElementById("error-email");
+const errorDob = document.getElementById("error-dateOfBirth");
+const errorPosition = document.getElementById("error-position");
+
+const tbody = document.getElementById("employee-tbody");
+const employeeCount = document.getElementById("employee-count");
+const footerCount = document.getElementById("footer-count");
+
+function clearError() {
+    errorName.innerText = "";
+    errorEmail.innerText = "";
+    errorDob.innerText = "";
+    errorPosition.innerText = "";
+}
+
+function validate() {
+    clearError();
+
+    let name = nameInput.value.trim();
+    let email = emailInput.value.trim();
+    let dob = dobInput.value;
+    let position = positionInput.value;
+
+    let check = true;
+
+    if (name === "") {
+        errorName.innerText = "Không được để trống";
+        check = false;
+    }
+
+    if (email === "") {
+        errorEmail.innerText = "Không được để trống";
+        check = false;
+    } else if (!email.includes("@")) {
+        errorEmail.innerText = "Email không hợp lệ";
+        check = false;
+    }
+
+    if (dob === "") {
+        errorDob.innerText = "Chưa nhập ngày sinh";
+        check = false;
+    }
+
+    if (position === "") {
+        errorPosition.innerText = "Chọn chức vụ";
+        check = false;
+    }
+
+    if (check === false) return null;
+
+    return {
+        name: name,
+        email: email,
+        dob: dob,
+        position: position
+    };
+}
+
+function formatDate(date) {
+    let d = new Date(date);
+    let day = d.getDate();
+    let month = d.getMonth() + 1;
+    let year = d.getFullYear();
+    return day + "/" + month + "/" + year;
+}
+
+function render() {
+    tbody.innerHTML = "";
+
+    for (let i = 0; i < employees.length; i++) {
+        let emp = employees[i];
+
+        let tr = document.createElement("tr");
+
+        tr.innerHTML = `
+            <td>${emp.id}</td>
+            <td>${emp.name}</td>
+            <td>${emp.email}</td>
+            <td>${formatDate(emp.dob)}</td>
+            <td>${emp.position}</td>
+            <td>
+                <button onclick="editEmployee(${emp.id})">Sửa</button>
+                <button onclick="deleteEmployee(${emp.id})">Xóa</button>
+            </td>
+        `;
+
+        tbody.appendChild(tr);
+    }
+
+    employeeCount.innerText = employees.length + " nhân viên";
+    footerCount.innerText = "Tổng số nhân viên: " + employees.length;
+}
+
+form.addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    let data = validate();
+    if (data === null) return;
+
+    if (editingId === null) {
+        let newEmp = {
+            id: currentId,
+            name: data.name,
+            email: data.email,
+            dob: data.dob,
+            position: data.position
+        };
+        employees.push(newEmp);
+        currentId++;
+    } else {
+        for (let i = 0; i < employees.length; i++) {
+            if (employees[i].id === editingId) {
+                employees[i].name = data.name;
+                employees[i].email = data.email;
+                employees[i].dob = data.dob;
+                employees[i].position = data.position;
+            }
+        }
+        editingId = null;
+    }
+
+    form.reset();
+    render();
+});
+
+function editEmployee(id) {
+    for (let i = 0; i < employees.length; i++) {
+        if (employees[i].id === id) {
+            nameInput.value = employees[i].name;
+            emailInput.value = employees[i].email;
+            dobInput.value = employees[i].dob;
+            positionInput.value = employees[i].position;
+            editingId = id;
+        }
+    }
+}
+
+function deleteEmployee(id) {
+    let confirmDelete = confirm("Bạn có chắc muốn xóa?");
+    if (!confirmDelete) return;
+
+    let newList = [];
+    for (let i = 0; i < employees.length; i++) {
+        if (employees[i].id !== id) {
+            newList.push(employees[i]);
+        }
+    }
+    employees = newList;
+
+    render();
+}
+
+</script>
+
+
+</body>
+</html>
